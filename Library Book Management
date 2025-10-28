@@ -1,0 +1,49 @@
+const express = require('express');
+const mongoose = require('mongoose');
+const cors = require('cors');
+require('dotenv').config();
+
+const app = express();
+app.use(express.json());
+app.use(cors());
+
+// MongoDB connection
+mongoose.connect(process.env.MONGO_URI)
+  .then(() => console.log('MongoDB Connected'))
+  .catch(err => console.log(err));
+
+// Schema and Model
+const bookSchema = new mongoose.Schema({
+  title: String,
+  author: String,
+  year: Number,
+  available: Boolean
+});
+
+const Book = mongoose.model('Book', bookSchema);
+
+// Routes
+app.get('/api/books', async (req, res) => {
+  const books = await Book.find();
+  res.json(books);
+});
+
+app.post('/api/books', async (req, res) => {
+  const book = new Book(req.body);
+  await book.save();
+  res.json({ message: 'Book added successfully!' });
+});
+
+app.put('/api/books/:id', async (req, res) => {
+  await Book.findByIdAndUpdate(req.params.id, req.body);
+  res.json({ message: 'Book updated successfully!' });
+});
+
+app.delete('/api/books/:id', async (req, res) => {
+  await Book.findByIdAndDelete(req.params.id);
+  res.json({ message: 'Book deleted successfully!' });
+});
+
+// Start server
+const PORT = process.env.PORT || 3000;
+app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
